@@ -1,0 +1,307 @@
+<!DOCTYPE html><html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Programa de Matemáticas (Primaria → 5° Prepa)</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#ef5b9c;--muted:#9aa4b2;--glass:rgba(255,255,255,0.04)}
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{margin:0;background:linear-gradient(180deg,#071024 0%, #071529 60%);color:#e6eef6;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .app{width:100%;max-width:1100px}
+    header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+    .logo{background:linear-gradient(90deg,var(--accent),#6d8cff);width:56px;height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:700;color:white;font-size:18px;box-shadow:0 6px 20px rgba(0,0,0,0.6)}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:13px}.grid{display:grid;grid-template-columns:320px 1fr;gap:18px}
+.panel{background:var(--card);padding:14px;border-radius:14px;box-shadow:0 6px 30px rgba(2,6,23,0.6)}
+
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:8px}
+select,input[type=range],button{width:100%}
+select, input[type=number], input[type=text]{padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:var(--glass);color:inherit}
+
+.controls .row{margin-bottom:12px}
+.topic-list{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 10px;border-radius:999px;background:transparent;border:1px solid rgba(255,255,255,0.04);cursor:pointer}
+.chip.active{background:linear-gradient(90deg,var(--accent),#6d8cff);color:#071024;border:0}
+
+.card-quiz{padding:18px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent)}
+.problem{font-size:24px;margin:0 0 12px 0}
+.hint{color:var(--muted);font-size:13px}
+
+.controls-bottom{display:flex;gap:8px}
+button{background:var(--accent);border:0;color:#071024;padding:10px 12px;border-radius:10px;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+
+.stats{display:flex;gap:12px;align-items:center;margin-top:10px}
+.stat{background:rgba(255,255,255,0.02);padding:8px 10px;border-radius:10px;font-size:13px}
+
+footer{margin-top:12px;color:var(--muted);font-size:13px}
+
+@media(max-width:880px){.grid{grid-template-columns:1fr}header{flex-direction:column;align-items:flex-start}}
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="logo">M+</div>
+      <div>
+        <h1>Programa de Matemáticas</h1>
+        <p class="lead">Ejercicios dinámicos: desde primaria hasta 5° de preparatoria. Generador de problemas, corrección inmediata y seguimiento.</p>
+      </div>
+    </header><div class="grid">
+  <aside class="panel controls">
+    <div class="row">
+      <label for="level">Nivel</label>
+      <select id="level">
+        <option value="primaria">Primaria (1°–6°)</option>
+        <option value="secundaria">Secundaria (1°–3°)</option>
+        <option value="prepa">Preparatoria (1°–5°)</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <label for="topic">Tema</label>
+      <div id="topics" class="topic-list"></div>
+    </div>
+
+    <div class="row">
+      <label for="difficulty">Dificultad (<span id="diffLabel">Fácil</span>)</label>
+      <input type="range" id="difficulty" min="1" max="5" value="2">
+    </div>
+
+    <div class="row">
+      <label for="mode">Modo</label>
+      <select id="mode">
+        <option value="practica">Práctica (retroalimentación inmediata)</option>
+        <option value="quiz">Quiz (conteo de puntos)</option>
+      </select>
+    </div>
+
+    <div class="row">
+      <label>Número de preguntas (quiz)</label>
+      <input type="number" id="quizCount" value="10" min="1" max="50">
+    </div>
+
+    <div class="row controls-bottom">
+      <button id="gen">Generar problema</button>
+      <button class="ghost" id="reset">Reiniciar progreso</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat">Aciertos: <span id="correct">0</span></div>
+      <div class="stat">Intentos: <span id="attempts">0</span></div>
+      <div class="stat">Puntuación: <span id="score">0</span></div>
+    </div>
+
+    <footer>
+      <small>Progreso guardado localmente. Puedes adaptar ejercicios o pedirme que agregue nuevos temas.</small>
+    </footer>
+  </aside>
+
+  <main class="panel">
+    <div class="card-quiz">
+      <p class="problem" id="problem">Pulsa "Generar problema" para comenzar.</p>
+      <div class="hint" id="hint">Aquí aparecerá una pista cuando la solicites.</div>
+
+      <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+        <input id="answer" type="text" placeholder="Escribe tu respuesta" aria-label="respuesta" />
+        <button id="check">Comprobar</button>
+        <button class="ghost" id="showHint">Mostrar pista</button>
+        <button class="ghost" id="next">Siguiente</button>
+      </div>
+
+      <div style="margin-top:12px;color:var(--muted);font-size:13px" id="solution"></div>
+    </div>
+  </main>
+</div>
+
+  </div>  <script>
+    /* ---------- Datos y generadores ---------- */
+    const topicsByLevel = {
+      primaria: ['Suma', 'Resta', 'Multiplicación', 'División', 'Fracciones', 'Problemas de texto'],
+      secundaria: ['Álgebra (ecuaciones)', 'Geometría básica', 'Proporciones y porcentajes', 'Potencias y raíces', 'Estadística básica'],
+      prepa: ['Álgebra avanzada', 'Trigonometría', 'Funciones y gráficas', 'Límites (introducción)', 'Derivada (intuitiva)']
+    }
+
+    const ui = {
+      level: document.getElementById('level'), topics: document.getElementById('topics'), difficulty: document.getElementById('difficulty'),
+      diffLabel: document.getElementById('diffLabel'), gen: document.getElementById('gen'), problem: document.getElementById('problem'),
+      hint: document.getElementById('hint'), answer: document.getElementById('answer'), check: document.getElementById('check'), next: document.getElementById('next'),
+      showHint: document.getElementById('showHint'), correct: document.getElementById('correct'), attempts: document.getElementById('attempts'), score: document.getElementById('score'),
+      mode: document.getElementById('mode'), quizCount: document.getElementById('quizCount'), reset: document.getElementById('reset'), solution: document.getElementById('solution')
+    }
+
+    let state = {
+      current: null, correct: 0, attempts: 0, score:0, quizRemaining:0
+    }
+
+    function saveProgress(){
+      localStorage.setItem('mplus_progress', JSON.stringify({correct: state.correct, attempts: state.attempts, score: state.score}));
+    }
+    function loadProgress(){
+      const s = JSON.parse(localStorage.getItem('mplus_progress') || '{}');
+      if(s.correct) state.correct = s.correct; if(s.attempts) state.attempts = s.attempts; if(s.score) state.score = s.score;
+      updateStats();
+    }
+
+    function updateStats(){
+      ui.correct.textContent = state.correct;
+      ui.attempts.textContent = state.attempts;
+      ui.score.textContent = state.score;
+    }
+
+    function renderTopics(){
+      ui.topics.innerHTML = '';
+      const list = topicsByLevel[ui.level.value];
+      list.forEach((t,i)=>{
+        const btn = document.createElement('button'); btn.className='chip'; btn.textContent=t; btn.dataset.topic = t;
+        btn.addEventListener('click', ()=>{ document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active')); btn.classList.add('active'); });
+        ui.topics.appendChild(btn);
+      })
+    }
+
+    function setDiffLabel(){
+      const m = {1:'Muy fácil',2:'Fácil',3:'Intermedio',4:'Difícil',5:'Muy difícil'};
+      ui.diffLabel.textContent = m[ui.difficulty.value];
+    }
+
+    /* ---------- Generadores simples (ejemplos) ---------- */
+    function rand(min,max){return Math.floor(Math.random()*(max-min+1))+min}
+
+    function genProblem(){
+      const level = ui.level.value;
+      const difficulty = parseInt(ui.difficulty.value,10);
+      // topic: if selected chip, use it; else random
+      const active = document.querySelector('.chip.active');
+      const topic = active ? active.dataset.topic : topicsByLevel[level][rand(0, topicsByLevel[level].length-1)];
+
+      let problem = {text:'', answer:null, hint:'', solution:''};
+
+      if(level==='primaria'){
+        const a = rand(1, 10 * difficulty);
+        const b = rand(1, 10 * difficulty);
+        if(topic==='Suma'){
+          problem.text = `${a} + ${b} = ?`;
+          problem.answer = a+b;
+          problem.hint = 'Suma ambos números por columnas.';
+          problem.solution = `${a} + ${b} = ${a+b}`;
+        } else if(topic==='Resta'){
+          const x = Math.max(a,b); const y = Math.min(a,b);
+          problem.text = `${x} - ${y} = ?`;
+          problem.answer = x-y; problem.hint='Coloca el número mayor arriba y resta.'; problem.solution=`${x} - ${y} = ${x-y}`;
+        } else if(topic==='Multiplicación'){
+          problem.text = `${a} × ${b} = ?`;
+          problem.answer = a*b; problem.hint='Multiplica y suma los productos parciales.'; problem.solution=`${a} × ${b} = ${a*b}`;
+        } else if(topic==='División'){
+          const prod = a*b; problem.text = `${prod} ÷ ${a} = ?`;
+          problem.answer = b; problem.hint='Piensa: ¿qué número multiplicado por a da el dividendo?'; problem.solution=`${prod} ÷ ${a} = ${b}`;
+        } else if(topic==='Fracciones'){
+          const num = rand(1,5); const den=rand(2,6); problem.text = `Simplifica la fracción ${num*2}/${den*2}`; problem.answer = `${(num*2)/(gcd(num*2,den*2))}/${(den*2)/(gcd(num*2,den*2))}`; problem.hint='Divide numerador y denominador por su MCD.'; problem.solution=`Resultado: ${problem.answer}`;
+        } else { // problemas de texto simple
+          problem.text = `Si tienes ${a} manzanas y compras ${b}, ¿cuántas tienes?`;
+          problem.answer = a+b; problem.hint='Suma las cantidades.'; problem.solution=`${a} + ${b} = ${a+b}`;
+        }
+      }
+
+      else if(level==='secundaria'){
+        if(topic.includes('Álgebra')){
+          // ecuación lineal ax + b = c
+          const a = rand(1, difficulty*3);
+          const x = rand(1, difficulty*4);
+          const b = rand(0, difficulty*3);
+          const c = a*x + b;
+          problem.text = `Resuelve: ${a}x + ${b} = ${c}`;
+          problem.answer = x; problem.hint='Despeja: resta b y divide entre a.'; problem.solution=`${a}x = ${c} - ${b} ⇒ x = ${(c-b)}/${a} = ${x}`;
+        } else if(topic.includes('Geometría')){
+          const base = rand(3, 10 * difficulty); const height = rand(2, 6 * difficulty);
+          problem.text = `Área de un triángulo con base ${base} y altura ${height}`;
+          problem.answer = (base*height)/2; problem.hint='Área = (base × altura) / 2'; problem.solution=`( ${base} × ${height} ) / 2 = ${problem.answer}`;
+        } else if(topic.includes('Proporciones')){
+          const a=rand(1,12); const b=rand(1,12); problem.text=`Si ${a} está a ${b} como 6 está a x. Encuentra x.`; problem.answer = (6*b)/a; problem.hint='Usa regla de tres.'; problem.solution=`x = 6 * (${b}/${a}) = ${problem.answer}`;
+        } else if(topic.includes('Potencias')){
+          const base = rand(2, 5 + difficulty); const exp = rand(2, 2 + difficulty);
+          problem.text = `${base}^${exp} = ?`;
+          problem.answer = Math.pow(base, exp); problem.hint='Multiplica la base exp veces.'; problem.solution=`${base}^${exp} = ${problem.answer}`;
+        } else { // estadística
+          const v1=rand(1,10), v2=rand(1,10), v3=rand(1,10); problem.text=`Media de ${v1}, ${v2}, ${v3}`; problem.answer = ((v1+v2+v3)/3); problem.hint='Suma y divide entre el número de datos.'; problem.solution=`(${v1}+${v2}+${v3})/3 = ${problem.answer}`;
+        }
+      }
+
+      else if(level==='prepa'){
+        if(topic.includes('Álgebra')){
+          const a=rand(1,5*difficulty), b=rand(1,5*difficulty), c=rand(1,5*difficulty);
+          problem.text = `Resuelve: ${a}x^2 + ${b}x + ${c} = 0 (si tiene solución entera)`;
+          // attempt to craft factorizable quadratic
+          const r1 = rand(-5,5); const r2 = rand(-5,5);
+          const A = 1; const B = -(r1 + r2); const C = r1*r2;
+          problem.text = `Factoriza y resuelve: x^2 ${B>=0?'+':''}${B}x ${C>=0?'+':''}${C} = 0`;
+          const sols = [r1, r2]; problem.answer = sols.join(', '); problem.hint='Intenta factorizar (x - r1)(x - r2)'; problem.solution=`Soluciones: ${sols.join(', ')}`;
+        } else if(topic.includes('Trigonometría')){
+          const ang = [30,45,60,90][rand(0,3)]; problem.text = `Calcula sin(${ang}°) (valor exacto o decimal)`;
+          const values = {30:0.5,45:Math.SQRT1_2,60:Math.sqrt(3)/2,90:1}; problem.answer = +(values[ang].toFixed(4)); problem.hint='Usa razones trigonométricas conocidas.'; problem.solution=`sin(${ang}°) = ${problem.answer}`;
+        } else if(topic.includes('Funciones')){
+          problem.text = `Si f(x)=2x+3, encuentra f(5)`; problem.answer = 2*5+3; problem.hint='Sustituye x por 5.'; problem.solution=`f(5)=13`;
+        } else if(topic.includes('Límites')){
+          problem.text = `Calcula: lim_{x→0} (sin x)/x (usa radianes)`; problem.answer = 1; problem.hint='Limite trigonométrico conocido.'; problem.solution='El límite vale 1.';
+        } else { // derivada intro
+          problem.text = `Deriva: f(x)=x^2`; problem.answer = '2x'; problem.hint='Usa regla de potencia: d/dx[x^n]=n x^{n-1}'; problem.solution='f\'(x)=2x';
+        }
+      }
+
+      state.current = problem; ui.problem.textContent = problem.text; ui.hint.textContent = ''; ui.solution.textContent = '';
+    }
+
+    /* ---------- Utilidades ---------- */
+    function gcd(a,b){return b?gcd(b,a%b):Math.abs(a)}
+
+    function checkAnswer(){
+      if(!state.current){ alert('Genera primero un problema.'); return; }
+      const raw = ui.answer.value.trim(); if(raw===''){ alert('Escribe una respuesta.'); return; }
+      state.attempts++;
+      // simple numeric compare or string contains
+      const correct = state.current.answer;
+      let ok = false;
+      if(typeof correct === 'number'){
+        const v = parseFloat(raw.replace(',','.'));
+        ok = Math.abs(v - correct) < 1e-6;
+      } else {
+        // compare ignoring spaces and order for simple lists
+        const got = raw.replace(/\s+/g,'').toLowerCase();
+        const corr = String(correct).replace(/\s+/g,'').toLowerCase();
+        ok = got === corr || corr.split(',').every(s=>got.includes(s));
+      }
+
+      if(ok){ state.correct++; state.score += 10; ui.solution.textContent = '¡Correcto! ' + state.current.solution; }
+      else { state.score = Math.max(0, state.score - 2); ui.solution.textContent = 'Incorrecto. Solución: ' + state.current.solution; }
+
+      updateStats(); saveProgress();
+
+      // quiz flow
+      if(ui.mode.value==='quiz'){
+        state.quizRemaining = Math.max(0, state.quizRemaining-1);
+        if(state.quizRemaining===0){ alert(`Quiz terminado. Puntuación: ${state.score} / Aciertos: ${state.correct} / Intentos: ${state.attempts}`); }
+      }
+    }
+
+    /* ---------- Eventos ---------- */
+    ui.level.addEventListener('change', ()=>{ renderTopics(); });
+    ui.difficulty.addEventListener('input', setDiffLabel);
+    ui.gen.addEventListener('click', ()=>{
+      if(ui.mode.value==='quiz') state.quizRemaining = parseInt(ui.quizCount.value,10) || 10;
+      genProblem();
+    });
+    ui.check.addEventListener('click', checkAnswer);
+    ui.showHint.addEventListener('click', ()=>{ if(state.current) ui.hint.textContent = state.current.hint || 'Sin pista disponible.'; else ui.hint.textContent='Genera un problema primero.' });
+    ui.next.addEventListener('click', ()=>{ genProblem(); ui.answer.value=''; });
+    ui.reset.addEventListener('click', ()=>{ if(confirm('¿Borrar progreso?')){ localStorage.removeItem('mplus_progress'); state.correct=0;state.attempts=0;state.score=0;updateStats(); } });
+
+    // Inicialización
+    setDiffLabel(); renderTopics(); loadProgress();
+
+    // tecla Enter para comprobar
+    ui.answer.addEventListener('keydown', (e)=>{ if(e.key==='Enter') checkAnswer(); });
+
+    // accesibilidad: seleccionar primer tema por defecto
+    setTimeout(()=>{ const first = document.querySelector('.chip'); if(first) first.classList.add('active'); }, 200);
+  </script></body>
+</html>
